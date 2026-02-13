@@ -1,0 +1,58 @@
+services:
+  nginx:
+    image: nginx:latest
+    container_name: nginx-gateway
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - auth-pos
+      - sales-pos
+    networks:
+      - backend
+
+  auth-pos:
+    build:
+      context: ./eco_pos_auth/eco_pos_auth
+      dockerfile: ../Dockerfile
+    container_name: auth-pos
+    expose:
+      - "8080"
+    env_file:
+      - .env
+    environment:
+      - ASPNETCORE_URLS=http://+:8080
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
+      - Jwt__ExpiresMinutes=${JWT_EXPIRES_MINUTES}
+      - DisableHttpsRedirect=${DISABLE_HTTPS_REDIRECT}
+    networks:
+      - backend
+
+  sales-pos:
+    build:
+      context: ./eco_pos_sales/eco_pos_sales
+      dockerfile: ../Dockerfile
+    container_name: sales-pos
+    expose:
+      - "8080"
+    depends_on:
+      - auth-pos
+    env_file:
+      - .env
+    environment:
+      - ASPNETCORE_URLS=http://+:8080
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
+      - Jwt__ExpiresMinutes=${JWT_EXPIRES_MINUTES}
+      - DisableHttpsRedirect=${DISABLE_HTTPS_REDIRECT}
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge
