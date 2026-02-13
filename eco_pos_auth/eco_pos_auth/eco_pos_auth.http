@@ -1,0 +1,6 @@
+@eco_pos_auth_HostAddress = http://localhost:5018
+
+GET {{eco_pos_auth_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
